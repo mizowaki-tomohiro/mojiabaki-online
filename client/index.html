@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>文字暴きオンライン</title>
+  <meta name="description" content="リアルタイム対戦ワードゲーム - 単語を隠して持ち、攻撃で一文字ずつ開示していく対戦ゲーム">
+  <link rel="stylesheet" href="style.css">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Noto+Sans+JP:wght@400;700&display=swap"
+    rel="stylesheet">
+</head>
+
+<body>
+  <div class="scanlines"></div>
+  <div class="grid-bg"></div>
+
+  <!-- Sound Control Panel -->
+  <div id="sound-panel" class="sound-panel">
+    <button id="btn-sound-toggle" class="sound-toggle" title="サウンド ON/OFF">🔊</button>
+    <div class="volume-sliders" id="volume-sliders">
+      <div class="volume-control">
+        <label>🎵 BGM</label>
+        <input type="range" id="bgm-volume" min="0" max="100" value="30">
+      </div>
+      <div class="volume-control">
+        <label>🔔 効果音</label>
+        <input type="range" id="sfx-volume" min="0" max="100" value="50">
+      </div>
+    </div>
+  </div>
+
+  <div id="app">
+    <!-- Title Screen -->
+    <div id="screen-title" class="screen active">
+      <div class="title-container">
+        <h1 class="glitch" data-text="文字暴き">文字暴き</h1>
+        <p class="subtitle">ONLINE</p>
+        <div class="menu-buttons">
+          <button id="btn-create-room" class="cyber-btn primary">
+            <span>ルームを作成</span>
+          </button>
+          <button id="btn-join-room" class="cyber-btn">
+            <span>ルームに参加</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Create Room Screen -->
+    <div id="screen-create" class="screen">
+      <div class="panel">
+        <h2 class="panel-title">ルーム作成</h2>
+        <div class="form-group">
+          <label for="create-name">プレイヤー名</label>
+          <input type="text" id="create-name" class="cyber-input" maxlength="10" placeholder="名前を入力">
+        </div>
+        <div class="form-group">
+          <label for="create-topic">お題</label>
+          <input type="text" id="create-topic" class="cyber-input" maxlength="20" placeholder="例: 食べ物、動物">
+        </div>
+        <div class="form-group">
+          <label for="create-length">制限文字数</label>
+          <input type="number" id="create-length" class="cyber-input" min="3" max="10" value="5">
+        </div>
+        <div class="button-group">
+          <button id="btn-do-create" class="cyber-btn primary">作成</button>
+          <button id="btn-back-create" class="cyber-btn">戻る</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Join Room Screen -->
+    <div id="screen-join" class="screen">
+      <div class="panel">
+        <h2 class="panel-title">ルーム参加</h2>
+        <div class="form-group">
+          <label for="join-name">プレイヤー名</label>
+          <input type="text" id="join-name" class="cyber-input" maxlength="10" placeholder="名前を入力">
+        </div>
+        <div class="form-group">
+          <label for="join-room-id">ルームID</label>
+          <input type="text" id="join-room-id" class="cyber-input" maxlength="6" placeholder="6文字のID">
+        </div>
+        <div class="button-group">
+          <button id="btn-do-join" class="cyber-btn primary">参加</button>
+          <button id="btn-back-join" class="cyber-btn">戻る</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Lobby Screen -->
+    <div id="screen-lobby" class="screen">
+      <div class="panel lobby-panel">
+        <div class="lobby-header">
+          <h2 class="panel-title">ロビー</h2>
+          <div class="room-info">
+            <span class="label">ルームID:</span>
+            <span id="lobby-room-id" class="room-id">------</span>
+            <button id="btn-copy-room" class="icon-btn" title="コピー">📋</button>
+          </div>
+        </div>
+
+        <div class="game-settings" id="lobby-settings-view">
+          <div class="setting-item">
+            <span class="label">お題:</span>
+            <span id="lobby-topic">-</span>
+          </div>
+          <div class="setting-item">
+            <span class="label">制限文字数:</span>
+            <span id="lobby-max-length">-</span>
+          </div>
+        </div>
+
+        <!-- ホスト用設定編集フォーム -->
+        <div class="game-settings-edit" id="lobby-settings-edit" style="display: none;">
+          <div class="form-group">
+            <label for="edit-topic">お題</label>
+            <input type="text" id="edit-topic" class="cyber-input" maxlength="20">
+          </div>
+          <div class="form-group">
+            <label for="edit-length">制限文字数</label>
+            <input type="number" id="edit-length" class="cyber-input" min="3" max="10" value="5">
+          </div>
+          <button id="btn-save-settings" class="cyber-btn">設定を保存</button>
+        </div>
+
+        <button id="btn-edit-settings" class="cyber-btn" style="display: none; margin-top: 10px;">⚙️ 設定変更</button>
+
+        <div class="players-section">
+          <h3>参加者 <span id="player-count">0/8</span></h3>
+          <ul id="lobby-players" class="player-list"></ul>
+        </div>
+
+        <div class="button-group">
+          <button id="btn-start-game" class="cyber-btn primary" style="display: none;">ゲーム開始</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Word Input Screen -->
+    <div id="screen-word-input" class="screen">
+      <div class="panel">
+        <h2 class="panel-title">単語入力</h2>
+        <p class="topic-display">お題: <span id="input-topic">-</span></p>
+        <p class="length-hint">最大 <span id="input-max-length">5</span> 文字</p>
+
+        <div class="form-group">
+          <input type="text" id="word-input" class="cyber-input large" placeholder="ひらがなで入力">
+          <div class="char-count"><span id="word-char-count">0</span>/<span id="word-max-count">5</span></div>
+        </div>
+
+        <button id="btn-submit-word" class="cyber-btn primary">確定</button>
+
+        <div class="commit-status">
+          <span id="commit-status">確定待ち...</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Battle Screen -->
+    <div id="screen-battle" class="screen">
+      <div class="battle-container">
+        <div class="battle-header">
+          <div class="turn-indicator">
+            <span class="label">現在の攻撃者:</span>
+            <span id="current-attacker">-</span>
+          </div>
+        </div>
+
+        <div class="players-grid" id="battle-players"></div>
+
+        <div class="hiragana-panel">
+          <h3>五十音</h3>
+          <div id="hiragana-grid" class="hiragana-grid"></div>
+        </div>
+
+        <div class="battle-log-container">
+          <h3>攻撃ログ</h3>
+          <div id="battle-log" class="battle-log"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Result Screen -->
+    <div id="screen-result" class="screen">
+      <div class="panel result-panel">
+        <div class="result-header">
+          <h2 id="result-title" class="winner-title">勝者</h2>
+          <p id="winner-name" class="winner-name">-</p>
+        </div>
+
+        <div class="final-words">
+          <h3>答え合わせ</h3>
+          <ul id="result-words" class="result-list"></ul>
+        </div>
+
+        <div class="button-group">
+          <button id="btn-restart" class="cyber-btn primary" style="display: none;">再戦</button>
+          <button id="btn-back-lobby" class="cyber-btn">ロビーへ</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast"></div>
+
+  <script src="app.js"></script>
+</body>
+
+</html>
